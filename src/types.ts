@@ -1,4 +1,5 @@
 export type NavSection =
+  | "gateway"
   | "dashboard"
   | "companies"
   | "accounting"
@@ -199,4 +200,77 @@ export interface AuditLogRecord {
   companyId: number | null;
   details: string | null;
   createdAt: string;
+}
+
+export interface GroupRecord {
+  id: number;
+  name: string;
+  nature: string;
+  isPrimary: boolean;
+}
+
+export interface LedgerRecord {
+  id: number;
+  groupId: number;
+  groupName: string;
+  name: string;
+  alias: string | null;
+  openingBalance: number;
+  openingBalanceType: string;
+}
+
+export interface UnitRecord {
+  id: number;
+  symbol: string;
+  formalName: string | null;
+}
+
+export interface StockGroupRecord {
+  id: number;
+  name: string;
+}
+
+export interface StockItemRecord {
+  id: number;
+  stockGroupId: number | null;
+  unitId: number | null;
+  unitSymbol: string | null;
+  name: string;
+  alias: string | null;
+  sku: string | null;
+  openingQty: number;
+  openingRate: number;
+  openingValue: number;
+}
+
+export interface DayBookRow {
+  id: number;
+  voucherNumber: string;
+  voucherType: string;
+  voucherDate: string;
+  partyName: string | null;
+  narration: string | null;
+  totalAmount: number;
+}
+
+export interface TrialBalanceRow {
+  ledgerId: number;
+  ledgerName: string;
+  groupName: string;
+  nature: string;
+  debitTotal: number;
+  creditTotal: number;
+  closingBalance: number;
+  closingType: string;
+}
+
+export interface StockSummaryRow {
+  stockItemId: number;
+  name: string;
+  unitSymbol: string;
+  openingQty: number;
+  inQty: number;
+  outQty: number;
+  closingQty: number;
+  closingValue: number;
 }

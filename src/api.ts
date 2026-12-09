@@ -109,4 +109,83 @@ export const api = {
       failedCount: number;
       errors: string[];
     }>("import_excel_data", { req }),
+  searchLedgers: (companyId: number, query: string) =>
+    invoke<import("./types").LedgerRecord[]>("search_ledgers", { companyId, query }),
+  searchStockItems: (companyId: number, query: string) =>
+    invoke<import("./types").StockItemRecord[]>("search_stock_items", { companyId, query }),
+  listGroups: (companyId: number) =>
+    invoke<import("./types").GroupRecord[]>("list_groups", { companyId }),
+  createGroup: (companyId: number, name: string, nature: string) =>
+    invoke<number>("create_group", { companyId, name, nature }),
+  createLedger: (
+    companyId: number,
+    groupId: number,
+    name: string,
+    alias: string | null,
+    openingBalance: number,
+    openingBalanceType: string
+  ) =>
+    invoke<number>("create_ledger", {
+      companyId,
+      groupId,
+      name,
+      alias,
+      openingBalance,
+      openingBalanceType,
+    }),
+  listUnits: (companyId: number) =>
+    invoke<import("./types").UnitRecord[]>("list_units", { companyId }),
+  createUnit: (companyId: number, symbol: string, formalName: string | null) =>
+    invoke<number>("create_unit", { companyId, symbol, formalName }),
+  listStockGroups: (companyId: number) =>
+    invoke<import("./types").StockGroupRecord[]>("list_stock_groups", { companyId }),
+  createStockGroup: (companyId: number, name: string) =>
+    invoke<number>("create_stock_group", { companyId, name }),
+  createStockItem: (
+    companyId: number,
+    stockGroupId: number | null,
+    unitId: number | null,
+    name: string,
+    alias: string | null,
+    sku: string | null,
+    openingQty: number,
+    openingRate: number
+  ) =>
+    invoke<number>("create_stock_item", {
+      companyId,
+      stockGroupId,
+      unitId,
+      name,
+      alias,
+      sku,
+      openingQty,
+      openingRate,
+    }),
+  saveFullVoucher: (req: {
+    companyId: number;
+    financialYearId: number;
+    voucherType: string;
+    voucherDate: string;
+    partyLedgerId: number | null;
+    narration: string | null;
+    idempotencyKey?: string;
+    entries: { ledgerId: number; entryType: string; amount: number; narration?: string }[];
+    inventoryEntries: {
+      stockItemId: number;
+      quantity: number;
+      rate: number;
+      amount: number;
+      movementType: string;
+    }[];
+  }) =>
+    invoke<{ voucherId: number; voucherNumber: string; deduplicated: boolean }>(
+      "save_full_voucher",
+      { req }
+    ),
+  getDayBook: (companyId: number, fyId: number) =>
+    invoke<import("./types").DayBookRow[]>("get_day_book", { companyId, fyId }),
+  getTrialBalance: (companyId: number, fyId: number) =>
+    invoke<import("./types").TrialBalanceRow[]>("get_trial_balance", { companyId, fyId }),
+  getStockSummary: (companyId: number, fyId: number) =>
+    invoke<import("./types").StockSummaryRow[]>("get_stock_summary", { companyId, fyId }),
 };

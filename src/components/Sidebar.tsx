@@ -24,6 +24,7 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS: { id: NavSection; label: string; hint?: string; icon: React.ReactNode }[] = [
+  { id: "gateway", label: "Gateway of Sammy", hint: "Home", icon: <BookOpen size={17} /> },
   { id: "dashboard", label: "Dashboard", hint: "Esc", icon: <LayoutDashboard size={17} /> },
   { id: "companies", label: "Company Management", hint: "Alt+F3", icon: <Building2 size={17} /> },
   { id: "accounting", label: "Accounting", hint: "F10", icon: <BookOpen size={17} /> },

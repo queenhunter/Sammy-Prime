@@ -894,3 +894,204 @@ pub fn import_excel_data(
     );
     Ok(res)
 }
+
+#[tauri::command]
+pub fn search_ledgers(
+    state: State<'_, AppState>,
+    company_id: i64,
+    query: String,
+) -> Result<Vec<crate::accounting::LedgerRecord>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::search_ledgers(&guard.conn, company_id, &query)
+}
+
+#[tauri::command]
+pub fn search_stock_items(
+    state: State<'_, AppState>,
+    company_id: i64,
+    query: String,
+) -> Result<Vec<crate::accounting::StockItemRecord>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::search_stock_items(&guard.conn, company_id, &query)
+}
+
+#[tauri::command]
+pub fn list_groups(
+    state: State<'_, AppState>,
+    company_id: i64,
+) -> Result<Vec<crate::accounting::GroupRecord>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    let mut stmt = guard.conn.prepare(
+        "SELECT id, name, nature, is_primary FROM groups WHERE company_id = ?1 ORDER BY name ASC",
+    )?;
+    let rows = stmt.query_map(rusqlite::params![company_id], |r| {
+        Ok(crate::accounting::GroupRecord {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            nature: r.get(2)?,
+            is_primary: r.get::<_, i64>(3)? != 0,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+#[tauri::command]
+pub fn create_group(
+    state: State<'_, AppState>,
+    company_id: i64,
+    name: String,
+    nature: String,
+) -> Result<i64, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    guard.conn.execute(
+        "INSERT INTO groups (company_id, name, nature, is_primary) VALUES (?1, ?2, ?3, 1)",
+        rusqlite::params![company_id, name.trim(), nature],
+    )?;
+    Ok(guard.conn.last_insert_rowid())
+}
+
+#[tauri::command]
+pub fn create_ledger(
+    state: State<'_, AppState>,
+    company_id: i64,
+    group_id: i64,
+    name: String,
+    alias: Option<String>,
+    opening_balance: f64,
+    opening_balance_type: String,
+) -> Result<i64, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    guard.conn.execute(
+        "INSERT INTO ledgers (company_id, group_id, name, alias, opening_balance, opening_balance_type)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        rusqlite::params![company_id, group_id, name.trim(), alias, opening_balance, opening_balance_type],
+    )?;
+    Ok(guard.conn.last_insert_rowid())
+}
+
+#[tauri::command]
+pub fn list_units(
+    state: State<'_, AppState>,
+    company_id: i64,
+) -> Result<Vec<crate::accounting::UnitRecord>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    let mut stmt = guard.conn.prepare(
+        "SELECT id, symbol, formal_name FROM units WHERE company_id = ?1 ORDER BY symbol ASC",
+    )?;
+    let rows = stmt.query_map(rusqlite::params![company_id], |r| {
+        Ok(crate::accounting::UnitRecord {
+            id: r.get(0)?,
+            symbol: r.get(1)?,
+            formal_name: r.get(2)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+#[tauri::command]
+pub fn create_unit(
+    state: State<'_, AppState>,
+    company_id: i64,
+    symbol: String,
+    formal_name: Option<String>,
+) -> Result<i64, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    guard.conn.execute(
+        "INSERT INTO units (company_id, symbol, formal_name) VALUES (?1, ?2, ?3)",
+        rusqlite::params![company_id, symbol.trim(), formal_name],
+    )?;
+    Ok(guard.conn.last_insert_rowid())
+}
+
+#[tauri::command]
+pub fn list_stock_groups(
+    state: State<'_, AppState>,
+    company_id: i64,
+) -> Result<Vec<crate::accounting::StockGroupRecord>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    let mut stmt = guard.conn.prepare(
+        "SELECT id, name FROM stock_groups WHERE company_id = ?1 ORDER BY name ASC",
+    )?;
+    let rows = stmt.query_map(rusqlite::params![company_id], |r| {
+        Ok(crate::accounting::StockGroupRecord {
+            id: r.get(0)?,
+            name: r.get(1)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+#[tauri::command]
+pub fn create_stock_group(
+    state: State<'_, AppState>,
+    company_id: i64,
+    name: String,
+) -> Result<i64, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    guard.conn.execute(
+        "INSERT INTO stock_groups (company_id, name) VALUES (?1, ?2)",
+        rusqlite::params![company_id, name.trim()],
+    )?;
+    Ok(guard.conn.last_insert_rowid())
+}
+
+#[tauri::command]
+pub fn create_stock_item(
+    state: State<'_, AppState>,
+    company_id: i64,
+    stock_group_id: Option<i64>,
+    unit_id: Option<i64>,
+    name: String,
+    alias: Option<String>,
+    sku: Option<String>,
+    opening_qty: f64,
+    opening_rate: f64,
+) -> Result<i64, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    let val = opening_qty * opening_rate;
+    guard.conn.execute(
+        "INSERT INTO stock_items (company_id, stock_group_id, unit_id, name, alias, sku, opening_qty, opening_rate, opening_value)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+        rusqlite::params![company_id, stock_group_id, unit_id, name.trim(), alias, sku, opening_qty, opening_rate, val],
+    )?;
+    Ok(guard.conn.last_insert_rowid())
+}
+
+#[tauri::command]
+pub fn save_full_voucher(
+    state: State<'_, AppState>,
+    req: crate::accounting::FullVoucherInput,
+) -> Result<SavedVoucherResult, AppError> {
+    let mut guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::save_full_voucher(&mut guard.conn, None, &req)
+}
+
+#[tauri::command]
+pub fn get_day_book(
+    state: State<'_, AppState>,
+    company_id: i64,
+    fy_id: i64,
+) -> Result<Vec<crate::accounting::DayBookRow>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::get_day_book(&guard.conn, company_id, fy_id)
+}
+
+#[tauri::command]
+pub fn get_trial_balance(
+    state: State<'_, AppState>,
+    company_id: i64,
+    fy_id: i64,
+) -> Result<Vec<crate::accounting::TrialBalanceRow>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::get_trial_balance(&guard.conn, company_id, fy_id)
+}
+
+#[tauri::command]
+pub fn get_stock_summary(
+    state: State<'_, AppState>,
+    company_id: i64,
+    fy_id: i64,
+) -> Result<Vec<crate::accounting::StockSummaryRow>, AppError> {
+    let guard = state.db.lock().map_err(|e| AppError::Lock(e.to_string()))?;
+    crate::accounting::get_stock_summary(&guard.conn, company_id, fy_id)
+}

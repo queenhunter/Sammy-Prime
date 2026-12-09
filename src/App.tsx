@@ -12,7 +12,10 @@ import { UserManagement } from "./pages/UserManagement";
 import { RolesPermissions } from "./pages/RolesPermissions";
 import { AuditLogs } from "./pages/AuditLogs";
 import { ImportData } from "./pages/ImportData";
-import { ModulePlaceholder } from "./pages/ModulePlaceholder";
+import { Gateway } from "./pages/Gateway";
+import { VoucherEntry } from "./pages/VoucherEntry";
+import { Masters } from "./pages/Masters";
+import { Reports } from "./pages/Reports";
 import type {
   AppSetting,
   BackupRecord,
@@ -25,6 +28,7 @@ import type {
 } from "./types";
 
 const SECTION_TITLES: Record<NavSection, string> = {
+  gateway: "Gateway of Sammy Prime",
   dashboard: "Dashboard",
   companies: "Company Management",
   accounting: "Accounting",
@@ -304,53 +308,58 @@ export const App: React.FC = () => {
             <Settings settings={settings} onRefresh={loadBaseData} />
           )}
 
-          {activeSection === "accounting" && (
-            <ModulePlaceholder
-              title="Accounting — Chart of Accounts & Ledgers"
-              description="SQLite schema for accounting groups, ledgers, and cost centres is initialized. Full ledger management will be enabled in Phase 2."
-            />
+          {activeSection === "gateway" && (
+            <Gateway company={selectedCompany} onNavigate={setActiveSection} />
           )}
 
+          {activeSection === "accounting" && <Masters company={selectedCompany} />}
+
           {activeSection === "vouchers" && (
-            <ModulePlaceholder
-              title="Vouchers"
-              description="SQLite schema for Sales, Purchase, Receipt, Payment, Contra, Journal, Debit Note, and Credit Note vouchers is ready."
+            <VoucherEntry
+              company={selectedCompany}
+              fy={financialYears.find((f) => f.id === selectedFyId) ?? null}
+              initialType="Journal"
+              onNavigate={setActiveSection}
+              onSaved={loadBaseData}
             />
           )}
 
           {activeSection === "sales" && (
-            <ModulePlaceholder
-              title="Sales"
-              description="Sales invoicing and receivables tracking will be built on top of the Phase 1 voucher and ledger schema."
+            <VoucherEntry
+              company={selectedCompany}
+              fy={financialYears.find((f) => f.id === selectedFyId) ?? null}
+              initialType="Sales"
+              onNavigate={setActiveSection}
+              onSaved={loadBaseData}
             />
           )}
 
           {activeSection === "purchase" && (
-            <ModulePlaceholder
-              title="Purchase"
-              description="Purchase bills and payables tracking will be built on top of the Phase 1 voucher and ledger schema."
+            <VoucherEntry
+              company={selectedCompany}
+              fy={financialYears.find((f) => f.id === selectedFyId) ?? null}
+              initialType="Purchase"
+              onNavigate={setActiveSection}
+              onSaved={loadBaseData}
             />
           )}
 
           {activeSection === "inventory" && (
-            <ModulePlaceholder
-              title="Inventory"
-              description="SQLite schema for stock groups, stock items, units, and inventory entries is initialized."
-            />
+            <Reports company={selectedCompany} fy={financialYears.find((f) => f.id === selectedFyId) ?? null} initialTab="stock" />
           )}
 
           {activeSection === "banking" && (
-            <ModulePlaceholder
-              title="Banking"
-              description="Bank ledger reconciliation and contra/payment workflows will be enabled in Phase 2."
+            <VoucherEntry
+              company={selectedCompany}
+              fy={financialYears.find((f) => f.id === selectedFyId) ?? null}
+              initialType="Payment"
+              onNavigate={setActiveSection}
+              onSaved={loadBaseData}
             />
           )}
 
           {activeSection === "reports" && (
-            <ModulePlaceholder
-              title="Financial Reports"
-              description="Trial Balance, Profit & Loss, Balance Sheet, and Cash Flow reports will be generated from verified SQLite ledger balances."
-            />
+            <Reports company={selectedCompany} fy={financialYears.find((f) => f.id === selectedFyId) ?? null} initialTab="daybook" />
           )}
         </main>
       </div>

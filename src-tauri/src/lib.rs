@@ -1,3 +1,4 @@
+mod accounting;
 mod auth;
 mod commands;
 mod db;
@@ -64,6 +65,20 @@ pub fn run() {
             commands::list_audit_logs,
             commands::create_voucher,
             commands::import_excel_data,
+            commands::search_ledgers,
+            commands::search_stock_items,
+            commands::list_groups,
+            commands::create_group,
+            commands::create_ledger,
+            commands::list_units,
+            commands::create_unit,
+            commands::list_stock_groups,
+            commands::create_stock_group,
+            commands::create_stock_item,
+            commands::save_full_voucher,
+            commands::get_day_book,
+            commands::get_trial_balance,
+            commands::get_stock_summary,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Sammy Prime");
